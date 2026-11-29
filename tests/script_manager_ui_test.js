@@ -287,5 +287,13 @@ all(freshAppMap).find(e=>e.attributes?.['aria-label']==='删除应用输入法�
 ids.get('save').onclick();assert.deepEqual(messages.at(-1).options.appInputSources,{});
 receive({modules:[inputItem],savedID:'input_assistant'});
 assert(!html.includes('id="register"'), 'automatic discovery needs no registration button');
+// Custom pages bypass metadata forms and are isolated from the manager DOM.
+const customItem={id:'custom_page',title:'Custom page',enabled:true,running:true,customHTML:'<p>custom</p>',parameters:[],options:{},defaults:{enabled:false,options:{}}};
+receive({modules:[customItem]});
+let customFrame=all(ids.get('content')).find(e=>e.tagName==='iframe');
+assert(customFrame);assert.equal(customFrame.srcdoc,customItem.customHTML);assert.equal(customFrame.attributes.sandbox,'allow-scripts');
+receive({modules:[{...customItem,running:false,enabled:false}],savedID:'custom_page'});
+assert(!all(ids.get('content')).some(e=>e.tagName==='iframe'));
+assert(all(ids.get('content')).some(e=>e.textContent==='启用脚本并保存后即可使用。'));
 for(const [id,action] of [['reload-config','reload'],['open-console','openConsole']]){ids.get(id).onclick();assert.deepEqual(messages.at(-1),{action});}
 console.log('PASS: UI edits, save payload, failed-save draft retention, defaults, metadata forms and source groups');

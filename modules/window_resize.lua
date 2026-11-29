@@ -254,6 +254,14 @@ end
 -- 初始化
 ------------------------------------------------------------
 
+function M.show()
+    if chooser then showResizeChooser() end
+    return M
+end
+
+-- 可选菜单声明：管理器仅展示声明了 menu 的脚本。
+M.menu = { title = "窗口调整", action = M.show }
+
 function M.start(options)
     M.stop()
     local hotkey = (options and options.hotkey) or M.parameters[1].default

@@ -4,7 +4,7 @@ local clearedLegacy = 0
 local storedJSON, jsonValues, nextJSON = nil, {}, 0
 local menuCreations = 0
 local mouseButtons = {}
-local menuClick, poppedItems
+local menuClick, poppedItems, rightClick
 local officialIcon = true
 local running, starts, stops, loads = {}, {}, {}, {}
 local function duplicate(value)
@@ -19,7 +19,9 @@ hs = {
         assert(path:match("modules/%.%./icon%.svg$"))
         return { setSize = function(self, size) assert(size.w == 18 and size.h == 18); return self end }
     end },
-    eventtap = { checkMouseButtons = function() return mouseButtons end },
+    eventtap = { checkMouseButtons = function() return mouseButtons end,
+        event = { types = { rightMouseDown = 3 } },
+        new = function(_, callback) rightClick = callback; return { start = function(self) return self end, stop = function() end } end },
     mouse = { absolutePosition = function() return { x = 10, y = 10 } end },
     logger = { new = function() return { w = function() end } end },
     json = {
@@ -41,6 +43,7 @@ hs = {
     menubar = { new = function()
         menuCreations = menuCreations + 1
         return {
+            frame = function() return { x = 0, y = 0, w = 20, h = 22 } end,
             setTitle = function(self) return self end,
             setIcon = function(self, icon, template) assert(icon and template); return self end,
             setMenu = function(_, fn) menuBuilder = fn end,
@@ -158,17 +161,28 @@ mouseButtons = { left = true }
 menuClick()
 assert(opened == 1 and poppedItems == nil, "left click must open settings directly")
 mouseButtons = { right = true }
-menuClick()
-local items = poppedItems; assert(items[3].checked and opened == 1, "right click must retain the script menu")
+assert(not rightClick({ location = function() return { x = 100, y = 100 } end }))
+assert(rightClick({ location = function() return { x = 10, y = 10 } end }))
+local items = poppedItems; assert(#items == 2 and opened == 1, "passive scripts must not appear in the right-click menu")
 mouseButtons = { left = true }
 poppedItems = nil
 menuClick()
 assert(opened == 2 and poppedItems == nil, "left click after right click must open settings without reopening the menu")
 mouseButtons = {}
 manager.show = originalShow
-items[3].fn(); assert(running.test_one == nil and saved.test_one.enabled == false)
+assert(manager.apply("test_one", false, manager.status()[1].options)); assert(running.test_one == nil and saved.test_one.enabled == false)
 assert(running.test_two == "enabled", "changing one script must leave other scripts running")
 manager.stop(); stopScripts()
+local actionCalls = 0
+manager.start({ modules = {
+    { id = "test_one", title = "Direct action", running = true, module = { menu = { title = "Declared action", action = function() actionCalls = actionCalls + 1 end } } },
+    { id = "test_two", title = "Passive", running = true, module = { show = function() error("must stay hidden") end } },
+} })
+local actionItems = menuBuilder()
+assert(#actionItems == 3 and not actionItems[3].checked and actionItems[3].title == "Declared action")
+actionItems[3].fn()
+assert(actionCalls == 1, "menu must invoke the feature instead of toggling it")
+manager.stop()
 registry = launch({ { id = "test_broken", options = {} }, { id = "test_one", options = {value='ok'} } })
 manager.start({ modules = registry })
 state = manager.status(); assert(state[1].error and not state[1].running, "startup errors must be visible")

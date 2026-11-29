@@ -6,7 +6,7 @@ require("modules.script_manager").start({ modules = scripts }) -- 可选 GUI
 -- 管理器的 start/stop 只创建或销毁界面，不启停其他脚本。
 ]]
 local M = {}
-local menu, contextMenu, view, bridge, registry, defaultScripts
+local menu, contextMenu, rightClickTap, view, bridge, registry, defaultScripts
 local entries, order, overrides = {}, {}, {}
 local settingsKey = "script_manager.settings.v1"
 local htmlPath = debug.getinfo(1, "S").source:sub(2):match("^(.*[/\\])") .. "script_manager.html"
@@ -181,16 +181,25 @@ local function installationFor(entry)
     local module = entry.module or package.loaded["modules." .. entry.id]
     return type(module) == "table" and type(module.installation) == "table" and copy(module.installation) or nil
 end
+local function customHTMLFor(entry)
+    parametersFor(entry)
+    local module = entry.module or package.loaded["modules." .. entry.id]
+    if type(module) == "table" and type(module.html) == "string" then
+        if entry.title == entry.id and module.title then entry.title = module.title end
+        return module.html
+    end
+end
 local function snapshot()
     local result = {}
     for _, id in ipairs(order) do
         local entry = entries[id]
         if moduleExists(id) then
+            local customHTML = customHTMLFor(entry)
             result[#result + 1] = {
                 id = id, title = entry.title, description = entry.description,
                 enabled = entry.enabled, running = entry.running, error = entry.error,
                 options = copy(entry.options), defaults = copy(entry.defaults), registered = entry.registered,
-                parameters = parametersFor(entry), installation = installationFor(entry),
+                parameters = parametersFor(entry), installation = installationFor(entry), customHTML = customHTML,
             }
         end
     end
@@ -351,6 +360,18 @@ function M.show()
                     view:evaluateJavaScript("window.receiveApplication(" .. hs.json.encode(result) .. ")")
                 end
             end
+        elseif body.action == "customUI" then
+            local entry = entries[body.id]
+            local module = entry and entry.module
+            if entry and entry.running and module and type(module.handleUI) == "function" then
+                local function respond(result)
+                    if view then view:evaluateJavaScript("window.receiveCustomUI(" .. hs.json.encode({ id = body.id, request = body.request, result = result }) .. ")") end
+                end
+                local ok, err = pcall(module.handleUI, body.body, respond)
+                if not ok then respond({ error = tostring(err) }) end
+            elseif view then
+                view:evaluateJavaScript("window.receiveCustomUI(" .. hs.json.encode({ id = body.id, request = body.request, result = { error = "请先启用脚本并保存" } }) .. ")")
+            end
         elseif body.action == "save" then
             local ok, err = M.apply(body.id, body.enabled, body.options)
             publish(ok and "已保存并应用" or ("未保存：" .. tostring(err)), ok, ok and body.id or nil)
@@ -374,6 +395,7 @@ function M.stop()
     -- 先恢复官方入口，再移除管理器，避免两个入口同时消失。
     hs.menuIcon(true)
     if view then view:delete(); view, bridge = nil, nil end
+    if rightClickTap then rightClickTap:stop(); rightClickTap = nil end
     if menu then menu:delete(); menu = nil end
     if contextMenu then contextMenu:delete(); contextMenu = nil end
     entries, order, registry = {}, {}, nil
@@ -417,23 +439,32 @@ function M.start(options)
     contextMenu = hs.menubar.new(false)
     contextMenu:setMenu(function()
         local items = { { title = "打开设置…", fn = M.show }, { title = "-" } }
-        for _, entry in ipairs(M.status()) do
-            local id = entry.id
-            items[#items + 1] = { title = entry.title, checked = entry.running, fn = function()
-                local ok, err = M.apply(id, not entry.running, entry.options)
-                if not ok then hs.alert.show("设置失败：" .. tostring(err)) end
-                publish(ok and "已更新" or tostring(err), ok, ok and id or nil)
-            end }
+        for _, status in ipairs(M.status()) do
+            local entry = entries[status.id]
+            local module = entry.module or package.loaded["modules." .. entry.id]
+            local declaration = type(module) == "table" and module.menu
+            if type(declaration) == "table" and type(declaration.action) == "function" then
+                items[#items + 1] = { title = declaration.title or entry.title, disabled = not entry.running, fn = function()
+                    if entry.running then
+                        local ok, err = pcall(declaration.action)
+                        if not ok then hs.alert.show("操作失败：" .. tostring(err)) end
+                    end
+                end }
+            end
         end
         return items
     end)
-    menu:setClickCallback(function()
-        if hs.eventtap.checkMouseButtons().right then
-            contextMenu:popupMenu(hs.mouse.absolutePosition())
-        else
-            M.show()
+    menu:setClickCallback(function() M.show() end)
+    -- 原生点击回调不保证收到右键；直接在图标范围内处理右键按下。
+    rightClickTap = hs.eventtap.new({ hs.eventtap.event.types.rightMouseDown }, function(event)
+        local frame, point = menu and menu:frame(), event:location()
+        if frame and point.x >= frame.x and point.x < frame.x + frame.w
+            and point.y >= frame.y and point.y < frame.y + frame.h then
+            contextMenu:popupMenu(point)
+            return true
         end
-    end)
+        return false
+    end):start()
     -- 菜单及点击处理就绪后，再应用官方入口的显示设置。
     hs.menuIcon(options.showHammerspoonMenuIcon == true)
     return M

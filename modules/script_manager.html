@@ -17,6 +17,7 @@
 .dynamic-options{min-width:0}.dynamic-options select,.dynamic-options input{display:block;width:100%}.dynamic-options input{margin-top:7px;font-size:12px;color:var(--muted)}.field-list>.list-add+.list-add{margin-left:6px}.map-list{margin:24px 0}.map-list>h3{font-size:14px}
 @media(max-width:780px){aside{width:170px}.scroll{padding:20px 16px}.label{width:115px}footer{padding:12px 16px;flex-wrap:wrap}.row{flex-wrap:wrap}.parameter-field{grid-template-columns:140px minmax(0,1fr);gap:12px}}
 #navigation{flex:1;min-height:0;overflow:auto}.sidebar-actions{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.sidebar-actions button{text-align:left}
+.custom-script-page{display:block;width:100%;height:650px;border:0;border-radius:8px;background:var(--bg)}
 </style>
 <div class="layout">
 <aside><h1>小脚本设置</h1><p class="caption">按需开启，轻装运行。</p><nav id="navigation"></nav><div class="sidebar-actions"><button id="reload-config" type="button">重载配置</button><button id="open-console" type="button">控制台日志</button></div></aside>
@@ -31,6 +32,13 @@ const choiceSources=new Set();
 const optionResources=new Map();
 const applicationRequests=new Map();
 let applicationRequestID=0;
+let customFrame=null, customRequest=0;
+window.receiveCustomUI=payload=>{if(payload.id===selected&&customFrame&&payload.request===customRequest)customFrame.contentWindow.postMessage({type:'script-ui-result',result:payload.result},'*')};
+if(window.addEventListener)window.addEventListener('message',event=>{
+ if(customFrame&&event.source===customFrame.contentWindow&&event.data?.type==='script-ui-request'){
+  customRequest++;send({action:'customUI',id:selected,request:customRequest,body:event.data.body});
+ }
+});
 const labels={string:'文字',number:'数字',boolean:'开关',array:'列表',object:'分组'};
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 const clone=value=>value===undefined?undefined:JSON.parse(JSON.stringify(value));
@@ -345,6 +353,7 @@ function renderParameters(parent,parameters,config,root=config,scope='',nested=f
  }
 }
 function renderEditor(){
+ customFrame=null;
  choiceRefreshers.clear();choiceSources.clear();for(const resource of optionResources.values())resource.listeners.clear();
  const item=entry();
  const content=document.getElementById('content');content.replaceChildren();const enabledControl=document.getElementById('script-enabled');enabledControl.replaceChildren();if(!item)return;
@@ -360,7 +369,10 @@ function renderEditor(){
   content.append(guide);
  }
  const form=make('form');form.id='settings-form';form.onsubmit=e=>e.preventDefault();
- if(item.parameters){
+ if(item.customHTML){
+  if(item.running){const frame=make('iframe','custom-script-page');frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('title',item.title);frame.srcdoc=item.customHTML;customFrame=frame;form.append(frame);}
+  else form.append(make('p','empty','启用脚本并保存后即可使用。'));
+ }else if(item.parameters){
   collectChoiceSources(item.parameters);
   if(Array.isArray(item.parameters)&&item.parameters.length)renderParameters(form,item.parameters,draft.options);
   else form.append(make('p','empty','此脚本无需配置，启用后自动运行。'));
