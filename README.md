@@ -40,3 +40,29 @@
 | 定时打开网页 | [scheduled_webpages.lua](modules/scheduled_webpages.lua) | [Tab Scheduler](https://chromewebstore.google.com/detail/tab-scheduler-with-auto-o/dhpkakcoddfplipjgbhklfgomilbecnj)、[Tab Snooze](https://chromewebstore.google.com/detail/tab-snooze/kgnigbfnfjgpfaiaafcbgdkpalapiinb)（Chrome 插件） | 按计划自动打开网页，例如每个工作日上午打开工作页面。 |
 
 > 不知道怎么改？直接上 AI 一梭子，或者在 Issues 中提出你的需求。
+
+
+
+
+## 安装 Hammerspoon
+
+已安装 [Homebrew](https://brew.sh/zh-cn/) 的用户，在终端执行：
+
+```sh
+brew install --cask hammerspoon
+```
+
+也可从 [Hammerspoon 官方发布页](https://github.com/Hammerspoon/hammerspoon/releases/latest) 下载，解压后将 `Hammerspoon.app` 拖入「应用程序」。
+
+打开 Hammerspoon，按提示在「系统设置 → 隐私与安全性 → 辅助功能」中允许 Hammerspoon 控制电脑。详见[官方入门说明](https://www.hammerspoon.org/go/)。
+
+克隆本仓库并执行安装脚本，将脚本接入 Hammerspoon：
+
+```sh
+git clone https://github.com/galaxy-sea/hammerspoon-modules.git
+cd hammerspoon-modules
+./install.sh
+```
+
+如果 `~/.hammerspoon` 已存在，安装脚本会停止，请先备份并处理原有配置。完成后点击 Hammerspoon 菜单栏图标，选择「Reload Config」；之后可左键点击本项目的菜单栏图标打开设置。
+
