@@ -36,11 +36,11 @@ require("modules.browser_dispatcher").start({
             browser = "firefox",
             profile = "default-release",
         },
-        -- apps 使用来源应用名称（非 Bundle ID），可填字符串或数组，精确匹配。
+        -- apps 推荐使用来源应用 Bundle ID（兼容应用名称），可填字符串或数组，精确匹配。
         -- 只写 apps 时匹配这些应用打开的所有链接；也可加 urls / patterns 限定网址。
         -- 放在更具体的网址规则之后，避免优先拦截这些网址。
         {
-            apps = { "WeChat", "Slack" },
+            apps = { "com.tencent.xinWeChat", "com.tinyspeck.slackmacgap" },
             browser = "choose",
             profile = "choose",
         },
@@ -66,7 +66,7 @@ M.installation = {
     title = "分流规则说明",
     command = [[# 规则从上往下匹配，首条命中后执行；未命中时使用全局列表第一项。
 # 普通网址直接填写，例如：www.jlc.com/newOrder
-# 来源应用按名称精确匹配，例如：微信、Slack；与网址同时填写时需要同时匹配。
+# 来源应用推荐按 Bundle ID 精确匹配，例如：com.tencent.xinWeChat；兼容旧的应用名称；与网址同时填写时需要同时匹配。
 # browser / profile：省略使用默认项，字符串固定选择，choose 每次选择，数组使用自定义选择列表。
 # 浏览器列表和用户配置列表的第一项为默认项；Safari 忽略用户配置。
 # Chrome / Edge 使用 Profile 目录名；Firefox 使用 Profile 名称。
@@ -88,7 +88,7 @@ M.parameters = {
                 label = "匹配条件",
                 fields = {
                     { key = "urls", label = "匹配网址", default = {}, omitEmpty = true },
-                    { key = "apps", label = "来源软件名称", default = {}, omitEmpty = true },
+                    { key = "apps", label = "来源软件 Bundle ID", default = {}, omitEmpty = true, item = { options = "application" } },
                     {
                         label = "高级匹配", collapsed = true,
                         fields = { { key = "patterns", label = "Lua 匹配模式", default = {}, omitEmpty = true } },

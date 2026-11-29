@@ -138,10 +138,13 @@ end
 
 -- Match a pattern or a list of patterns against an application name.
 -- The pattern can also be nil, in this case it's considered a success.
-function obj.matchapps(app, pat)
+function obj.matchapps(app, pat, bundleID)
    local ismatch = (pat == nil) or
       (type(pat) == 'string' and obj.matchapp(app, pat)) or
       (type(pat) == 'table' and hs.fnutils.some(pat, hs.fnutils.partial(obj.matchapp, app)))
+   if not ismatch and bundleID and bundleID ~= "" then
+      ismatch = obj.matchapps(bundleID, pat)
+   end
    if ismatch then
       obj.logger.df("  App pattern '%s' is nil or matches application name '%s' - evaluating rule.", pat, app)
    else
@@ -201,8 +204,13 @@ end
 function obj:dispatchURL(scheme, host, params, fullUrl, senderPid)
    local url = fullUrl
    local currentApp = ""
-   if senderPid ~= -1 then
-      currentApp = hs.application.applicationForPID(senderPid):name()
+   local currentBundleID = ""
+   if senderPid and senderPid ~= -1 then
+      local application = hs.application.applicationForPID(senderPid)
+      if application then
+         currentApp = application:name() or ""
+         currentBundleID = application:bundleID() or ""
+      end
    end
    self.logger.df("Dispatching URL '%s' from application '%s'", url, currentApp)
    if self.decode_slack_redir_urls then
@@ -250,7 +258,7 @@ function obj:dispatchURL(scheme, host, params, fullUrl, senderPid)
 
       -- If app_pats is given, then first of all check whether the source app
       -- matches, otherwise we skip the whole thing
-      if self.matchapps(currentApp, app_pats) then
+      if self.matchapps(currentApp, app_pats, currentBundleID) then
          -- First determine how to interpret the url-patterns
          if type(pats) == "string" then
             -- A string can be a single pattern, or a filename to load

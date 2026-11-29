@@ -49,13 +49,13 @@ M.parameters = {
         valueField = { label = "应用 Bundle ID", default = {}, item = { options = "application" } },
     },
     {
-        key = "focusInputSources", label = "输入区域分组", control = "map", default = {}, itemLabel = "输入法分组",
-        keyField = { label = "输入法", default = "", options = "inputSources" },
-        valueField = { label = "输入区域", default = {}, options = {
-            { value = "chromeAddress", label = "Chrome 地址栏" },
-            { value = "vscodeConsolePanel", label = "VS Code 控制台面板" },
-            { value = "vscodeChat", label = "VS Code ChatGPT / Codex 聊天输入框" },
-        } },
+        key = "focusInputSources", label = "输入区域", control = "assignments", default = {},
+        options = "inputSources",
+        items = {
+            { value = "chromeAddress", label = "Chrome 地址栏", default = "com.apple.keylayout.ABC" },
+            { value = "vscodeConsolePanel", label = "VS Code 控制台面板", default = "com.apple.keylayout.ABC" },
+            { value = "vscodeChat", label = "VS Code ChatGPT / Codex 聊天输入框", defaultSourceKey = "defaultSource", default = DEFAULT_SOURCE },
+        },
     },
 }
 local watcher, observer, retryTimer, refreshTimer, config, lastContext

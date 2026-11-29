@@ -465,7 +465,7 @@ assert(#sources == 2 and sources[1].label == "ABC" and sources[2].value == "org.
 local inputAssistant = require("modules.input_assistant")
 assert(inputAssistant.parameters[1].fields[1].options == "inputSources")
 assert(inputAssistant.parameters[2].fields[1].item.options == "application")
-assert(inputAssistant.parameters[3].control == "map" and inputAssistant.parameters[4].valueField.options[1].value == "chromeAddress")
+assert(inputAssistant.parameters[3].control == "map" and inputAssistant.parameters[4].items[1].value == "chromeAddress")
 hs.keycodes = oldKeycodes
 -- Default loading discovers files once, excludes the manager, and never starts new scripts.
 stopScripts()

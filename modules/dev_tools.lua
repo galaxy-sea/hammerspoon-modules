@@ -95,6 +95,7 @@ local function refresh()
     local method = hs.keycodes.currentMethod() or hs.keycodes.currentLayout() or "未知"
     panel[2].text = (app and app:name() or "未知") .. ": " .. (appBundleID or "无 Bundle ID")
     panel[3].text = method .. ": " .. source
+
 end
 local function scheduleRefresh()
     -- 等同一轮应用切换事件中的输入法规则执行完，再读取实际状态。

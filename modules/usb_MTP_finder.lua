@@ -11,6 +11,11 @@ require("modules.usb_MTP_finder").start({
 ]]
 -- 启动时及 USB 插拔后各查询一次 USB 接口；无常驻监听进程；未发现接口时延迟复查后再退出。
 local M = {}
+M.installation = {
+    title = "安装 MacMTP（可选）",
+    command = "brew install --cask ClassicOldSong/tap/macmtp",
+    notes = "安装后在「选择软件」中选取 MacMTP；也可以选择其他 MTP 文件传输软件。",
+}
 local defaults = {
     disconnectDelay = 1,
     queryTimeout = 10,
