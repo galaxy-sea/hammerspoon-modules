@@ -28,6 +28,7 @@ local DEFAULT_SOURCE = "org.fcitx.inputmethod.Fcitx5.zhHans"
 M.installation = {
     title = "输入法规则说明",
     command = [[# 默认输入法用于未配置的应用。
+# 输入法选择 keep（不切换）时保留当前输入法；默认、应用分组和输入区域均支持。
 # 应用名单填写 Bundle ID；支持 com.jetbrains.* 这样的前缀匹配。
 # 英文标点只对名单中的软件生效，不改变当前输入法；- 和 = 保留候选翻页。
 # 应用输入法、输入区域均按输入法 ID 分组，同一个应用或区域只放入一个分组。
@@ -40,13 +41,13 @@ M.parameters = {
         fields = { { key = "defaultSource", label = "默认输入法", default = DEFAULT_SOURCE, options = "inputSources" } },
     },
     {
-        label = "英文标点",
-        fields = { { key = "englishPunctuation", label = "使用英文标点的应用", default = {}, item = { options = "application" } } },
-    },
-    {
         key = "appInputSources", label = "应用输入法分组", control = "map", default = {}, itemLabel = "输入法分组",
         keyField = { label = "输入法", default = "", options = "inputSources" },
         valueField = { label = "应用 Bundle ID", default = {}, item = { options = "application" } },
+    },
+    {
+        label = "英文标点",
+        fields = { { key = "englishPunctuation", label = "使用英文标点的应用", default = {}, item = { options = "application" } } },
     },
     {
         key = "focusInputSources", label = "输入区域", control = "assignments", default = {},
@@ -179,6 +180,7 @@ local function apply(app, addressBar)
         local kind = addressBar == "chat" and "chat" or (isVSCode(id) and "panel" or "address")
         source = rules[kind] or source
     end
+    if source == "keep" then lastContext = context; return end -- 保持当前输入法，不回退到默认项。
     local current = hs.keycodes.currentSourceID()
     if source and current ~= source then
         local switched = hs.keycodes.currentSourceID(source)

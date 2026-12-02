@@ -329,6 +329,7 @@ function M.inputSources()
             end
         end
     end
+    result[#result + 1] = { value = "keep", label = "不切换" }
     return result
 end
 local function publish(message, success, savedID)
